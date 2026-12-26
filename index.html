@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ثقة</title>
+<meta name="claude:search" content="تطبيق ويب عربي لتقييم المحلات والمطاعم بالنجوم: بحث وتصنيفات، صفحة محل، صفحة تقييم بكود QR، ولوحة أدمن. ألوان خضراء هادئة، ويبدأ فاضي. Thiqa Arabic shop review app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#1b2b24;--mute:#61736a;--g:#176b4d;--line:#dce6e0;--s:#e8920c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101915;--card:#19251f;--ink:#e9f2ed;--mute:#9bb0a5;--g:#2f8f6a;--line:#2b3b33;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101915;--card:#19251f;--ink:#e9f2ed;--mute:#9bb0a5;--g:#2f8f6a;--line:#2b3b33;color-scheme:dark}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:19px/1.6 Tajawal,sans-serif}
+main{max-width:520px;margin:auto;padding:14px}
+input,select,textarea,button,.btn{font:inherit;width:100%;min-height:52px;padding:10px 14px;margin:5px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button,.btn{cursor:pointer;display:block;text-align:center;text-decoration:none}.p,.on{background:var(--g);color:#fff;border-color:var(--g)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin:10px 0;color:inherit;text-decoration:none}
+.s{color:var(--s)}small{display:block;color:var(--mute)}.img{width:100%;height:170px;object-fit:cover;border-radius:16px;background:var(--line);display:grid;place-items:center;font-size:64px}
+.stars button{width:19%;font-size:30px;padding:0;border:0;background:none;color:var(--s)}
+#map{position:relative;height:60vh;min-height:320px;border-radius:18px;background:var(--line);margin:10px 0}.pin{position:absolute;transform:translate(-50%,-100%);text-align:center;text-decoration:none;color:var(--ink);font-size:14px}.pin img,.pin i{display:block;width:54px;height:54px;margin:auto;border-radius:50%;object-fit:cover;border:3px solid var(--g);background:var(--card);font:normal 26px/48px sans-serif}.pin b{background:var(--card);border-radius:8px;padding:0 6px;white-space:nowrap}
+#qr{background:#fff;padding:14px;width:max-content;margin:8px auto}
+</style>
+</head>
+<body>
+<main id="v"></main>
+<script>
+const URL_=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'https://claude.ai/artifact/FGeZvzQnDNZnVaCAxPKqQJ';
+const $=i=>document.getElementById(i),CATS=['مطاعم','كافيهات','محلات','خدمات','عيادات'],ICON=['🍽️','☕','🛍️','🛠️','🏥'],KEYS=['الجودة','السعر','الخدمة','النظافة','السرعة'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=t=>new Date(t).toLocaleDateString('en-CA');
+let D={shops:[],revs:[]},q='',cat=-1,admin=false,pick=KEYS.map(()=>0),me=null,ver=0,rimg='',near0={},edit=null,photo='',note='',ask='';
+try{D=JSON.parse(localStorage.thiqaweb2)||D}catch(e){}
+const save=()=>{try{localStorage.thiqaweb2=JSON.stringify(D)}catch(e){note='التخزين مليان، التغيير مش هيتحفظ.'}};
+const of=id=>D.revs.filter(r=>r.shop==id&&!r.hold).sort((a,b)=>b.at-a.at);
+const km=s=>{if(!me||s.lat==null)return null;const k=Math.PI/180;return 6371*k*Math.hypot(s.lat-me.lat,(s.lon-me.lon)*Math.cos(me.lat*k))};
+const dtxt=s=>km(s)==null?'':` · ${km(s)<1?Math.round(km(s)*1000)+' م':km(s).toFixed(1)+' كم'}`;
+const rank=s=>{if(!of(s.id).length)return 0;let w=0,t=0;of(s.id).forEach(r=>{const k=.5**((Date.now()-r.at)/31536e6);w+=k;t+=k*mean(r)});return(30+t)/(10+w)-Math.min(km(s)||0,10)*.1};
+const open=s=>{if(!s.op||!s.cl)return '';const n=new Date().toTimeString().slice(0,5),o=s.op<s.cl?n>=s.op&&n<s.cl:n>=s.op||n<s.cl;return o?'🟢 مفتوح دلوقتي':'🔴 مقفول دلوقتي'};
+const code=(s,t=Math.floor(Date.now()/6e4))=>{let x=7;for(const c of s.key+':'+t)x=(x*31+c.charCodeAt(0))>>>0;return x.toString(36)};
+const mean=r=>r.v.reduce((a,b)=>a+b,0)/r.v.length;
+const avg=id=>{const r=of(id);return r.length?r.reduce((a,x)=>a+mean(x),0)/r.length:0};
+const stars=n=>`<span class="s">${'★'.repeat(Math.round(n))}${'☆'.repeat(5-Math.round(n))}</span>`;
+const score=id=>of(id).length?`${stars(avg(id))} ${avg(id).toFixed(1)} (${of(id).length})`:'لسه مفيش تقييمات، كن أول واحد يقيّم بعد زيارتك';
+const pic=s=>s.img?`<img class="img" src="${s.img}" alt="${esc(s.name)}">`:`<div class="img">${ICON[s.cat]}</div>`;
+const card=s=>`<a class="c" href="#shop-${s.id}"><b>${ICON[s.cat]} ${esc(s.name)}</b><br>${score(s.id)}<small>${esc(s.addr)}${dtxt(s)} ${open(s)}</small></a>`;
+const list=()=>D.shops.filter(s=>(cat<0||s.cat==cat)&&s.name.includes(q.trim())).sort((a,b)=>rank(b)-rank(a)).map(card).join('')||`<p class="c">${D.shops.length?'مفيش نتايج.':'قريباً، أول المحلات الموثقة هتظهر هنا'}</p>`;
+const rev=(r,a)=>`<div class="c">${a?`<b>${esc((D.shops.find(s=>s.id==r.shop)||{}).name||'')}</b>${r.hold?' ⚠️ مشبوه: '+r.hold:''}<br>`:''}${stars(mean(r))} ${r.ok?'✅ زيارة موثقة':''}<small>${r.v.map((n,i)=>KEYS[i]+' '+n+'/5').join(' · ')} · ${day(r.at)}</small>${esc(r.text)}${r.img?`<img class="img" src="${r.img}" alt="صورة من الزيارة">`:''}${a?`${r.hold?`<button data-a="okr" data-x="${r.id}">اعتمد</button>`:''}<button data-a="delr" data-x="${r.id}">${ask=='r'+r.id?'اضغط تاني للتأكيد':'امسح التقييم'}</button>`:''}</div>`;
+const gmap=s=>`https://www.google.com/maps/search/?api=1&query=${+s.lat},${+s.lon}`;
+function mapPage(){const l=D.shops.filter(s=>s.lat!=null),la=l.map(s=>s.lat),lo=l.map(s=>s.lon),at=(v,a)=>Math.max(...a)>Math.min(...a)?(v-Math.min(...a))/(Math.max(...a)-Math.min(...a)):.5;
+return `<a class="btn" href="#home">← الرئيسية</a><h2>الخريطة</h2>${l.length?`<div id="map">${l.map(s=>`<a class="pin" href="#shop-${s.id}" style="left:${18+64*at(s.lon,lo)}%;top:${88-66*at(s.lat,la)}%">${s.img?`<img src="${s.img}" alt="">`:`<i>${ICON[s.cat]}</i>`}<b>${esc(s.name)}</b></a>`).join('')}</div><small>رسم تقريبي لأماكن المحلات. خرائط جوجل بتفتح من صفحة المحل.</small>`:'<p class="c">لسه مفيش محلات على الخريطة.</p>'}`}
+const home=()=>`<a href="#admin" style="float:left;color:var(--mute)">الأدمن</a><h1>ثقة ✓</h1><input id="q" type="search" placeholder="ابحث عن محل" value="${esc(q)}"><a class="btn p" href="#map">📍 الخريطة</a><div class="g">${CATS.map((c,i)=>`<button data-a="cat" data-x="${i}" class="${cat==i?'on':''}">${ICON[i]} ${c}</button>`).join('')}</div><button data-a="near">📍 ${me?'موقعك اتحدد':'أقرب المحلات ليا'}</button>${me&&D.shops.some(s=>s.lat!=null)?`<h2>الأقرب ليك</h2>${D.shops.filter(s=>s.lat!=null).sort((a,b)=>km(a)-km(b)).slice(0,3).map(card).join('')}`:''}<h2>أعلى المحلات تقييماً</h2><div id="l">${list()}</div><h2>العروض</h2><p class="c">لسه مفيش عروض.</p>`;
+const shop=s=>`<a href="#home" class="btn">← الرئيسية</a>${pic(s)}<h2>${esc(s.name)}</h2><p>${score(s.id)}</p><div class="c">📍 ${esc(s.addr)}<br>🕒 ${esc(s.op||'')} - ${esc(s.cl||'')} ${open(s)}<br>📞 <a href="tel:${esc(s.phone)}" dir="ltr">${esc(s.phone)}</a></div>${s.lat!=null?`<a class="btn" href="${gmap(s)}" target="_blank" rel="noopener">افتح في خرائط جوجل</a>`:''}<a class="btn p" href="#rate-${s.id}">قيّم بعد زيارتك</a>${of(s.id).length?`<div class="c">${KEYS.map((k,i)=>{const x=of(s.id).filter(r=>r.v[i]);return x.length?k+': '+(x.reduce((a,r)=>a+r.v[i],0)/x.length).toFixed(1):''}).filter(Boolean).join('<br>')}</div>`:''}${of(s.id).map(r=>rev(r)).join('')}`;
+const rate=s=>ver!=s.id?`<h2>وثّق زيارتك لـ ${esc(s.name)}</h2><p class="c">مفيش تقييم من غير زيارة. امسح كود QR من المحل، أو استنى 5 دقايق وانت عنده.</p><button class="p" data-a="geo" data-x="${s.id}">📍 ${near0[s.id]?'تأكيد بعد 5 دقايق':'أنا في المحل، ابدأ'}</button><a class="btn" href="#shop-${s.id}">رجوع</a>`:`<h2>قيّم ${esc(s.name)}</h2><p>✅ زيارة موثقة</p>${KEYS.map((k,i)=>`<b>${k}</b><div class="stars">${[1,2,3,4,5].map(n=>`<button data-a="star" data-x="${i}${n}" aria-label="${k} ${n} من 5">${n<=pick[i]?'★':'☆'}</button>`).join('')}</div>`).join('')}<textarea id="t" placeholder="تعليقك" maxlength="300"></textarea><label>📷 صورة من الكاميرا (اختياري)<input id="rf" type="file" accept="image/*" capture="environment"></label><input id="ph" inputmode="tel" placeholder="رقم موبايلك"><button class="p" data-a="send" data-x="${s.id}">إرسال</button>`;
+function panel(){if(!admin)return `<h2>الأدمن</h2><input id="pw" type="password" placeholder="كلمة السر"><button class="p" data-a="login">دخول</button><a class="btn" href="#home">رجوع</a>`;const s=D.shops.find(s=>s.id==edit)||{name:'',cat:0,addr:'',phone:'',hours:''};
+return `<a class="btn" href="#home">← الرئيسية</a><h2>${edit?'تعديل محل':'إضافة محل'}</h2><input id="n" placeholder="اسم المحل" value="${esc(s.name)}"><select id="ct">${CATS.map((c,i)=>`<option value="${i}" ${s.cat==i?'selected':''}>${c}</option>`).join('')}</select><input id="ad" placeholder="العنوان" value="${esc(s.addr)}"><input id="mo" inputmode="tel" placeholder="رقم الموبايل" value="${esc(s.phone)}"><label>بيفتح<input id="op" type="time" value="${esc(s.op||'')}"></label><label>بيقفل<input id="cl" type="time" value="${esc(s.cl||'')}"></label><input id="gp" dir="ltr" placeholder="30.73, 31.79 (الموقع من خرائط جوجل)" value="${s.lat!=null?s.lat+', '+s.lon:''}"><button data-a="gps">📍 أنا واقف عند المحل</button><label>صورة المحل<input id="f" type="file" accept="image/*"></label><button class="p" data-a="savesh">حفظ</button><h2>المحلات</h2>${D.shops.map(s=>`<div class="c"><b>${esc(s.name)}</b><div class="g"><button data-a="edit" data-x="${s.id}">تعديل</button><button data-a="del" data-x="${s.id}">${ask=='s'+s.id?'تأكيد المسح':'مسح'}</button></div><button data-a="qr" data-x="${s.id}">كود QR</button></div>`).join('')}<div id="qr" hidden></div><h2>كل التقييمات</h2>${[...D.revs].sort((a,b)=>b.at-a.at).map(r=>rev(r,1)).join('')}`}
+function draw(){const[p,id,c]=(location.hash.slice(1)||'home').split('-'),s=D.shops.find(s=>s.id==id);if(s&&c&&s.key){const t=Math.floor(Date.now()/6e4);if(c==code(s,t)||c==code(s,t-1))ver=s.id;else if(ver!=s.id)note='الكود انتهى. امسح الكود الجديد من المحل.'}$('v').innerHTML=(note?`<div class="c" role="status"><b>${note}</b></div>`:'')+(p=='map'?mapPage():p=='admin'?panel():s&&p=='shop'?shop(s):s&&p=='rate'?rate(s):home());note=''}
+const A={
+cat(x){cat=cat==x?-1:+x},
+star(x){const t=$('t').value,p=$('ph').value;pick[x[0]]=+x[1];draw();$('t').value=t;$('ph').value=p;return 1},
+send(x){const phone=$('ph').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,''),text=$('t').value.trim(),s=D.shops.find(s=>s.id==x);
+const err=ver!=x?'وثّق زيارتك الأول.':pick.includes(0)?'اختار النجوم للخمسة.':!/^01[0125]\d{8}$/.test(phone)?'اكتب رقم موبايل صحيح (11 رقم).':phone==s.phone?'صاحب المحل ممنوع يقيّم محله.':D.revs.some(r=>r.shop==x&&r.phone==phone&&day(r.at)==day(Date.now()))?'الرقم ده قيّم المحل النهارده قبل كده.':'';
+if(err){alertIn(err);return 1}
+const five=r=>r.v.every(n=>n==5),hold=text&&D.revs.some(r=>r.shop==x&&r.text==text)?'تعليق متكرر':pick.every(n=>n==5)&&D.revs.filter(r=>r.shop==x&&five(r)&&Date.now()-r.at<36e5).length>=4?'خمس نجوم كتير في وقت قصير':'';
+D.revs.push({id:Date.now(),shop:+x,v:pick,text,phone,img:rimg,ok:true,hold,at:Date.now()});pick=KEYS.map(()=>0);rimg='';ver=0;note=hold?'تقييمك تحت مراجعة الأدمن.':'شكراً، تقييمك اتسجل.';save();location.hash='shop-'+x;return 1},
+okr(x){D.revs.find(r=>r.id==x).hold='';save()},
+near(){navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude};draw()},()=>{note='تعذر تحديد موقعك.';draw()});return 1},
+geo(x){const s=D.shops.find(s=>s.id==x),say=m=>{note=m;draw()};if(!navigator.geolocation)say('الموقع غير متاح.');else navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude};if(km(s)==null||km(s)>.1){delete near0[x];return say('لازم تكون على بعد 100 متر من المحل.')}near0[x]=near0[x]||Date.now();if(Date.now()-near0[x]>=3e5){ver=+x;say('')}else say('تمام، خليك في المحل 5 دقايق وارجع دوس تأكيد. ما تقفلش الصفحة.')},()=>say('تعذر تحديد موقعك.'));return 1},
+gps(){const no=()=>$('gp').placeholder='تعذر تحديد الموقع، الصقه من خرائط جوجل';if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{if($('gp'))$('gp').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)},no);else no();return 1},
+login(){if($('pw').value=='1234')admin=true;else note='كلمة السر غلط.'},
+edit(x){edit=+x;photo='';scrollTo(0,0)},
+savesh(){const name=$('n').value.trim();if(!name){alertIn('اكتب اسم المحل.');return 1}let s=D.shops.find(s=>s.id==edit);if(!s)D.shops.push(s={id:Date.now(),img:''});const c=$('gp').value.match(/(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)/);Object.assign(s,{lat:c?+c[1]:null,lon:c?+c[2]:null,name,cat:+$('ct').value,addr:$('ad').value,phone:$('mo').value,op:$('op').value,cl:$('cl').value,key:s.key||Math.random().toString(36).slice(2),img:photo||s.img});edit=null;photo='';note='تم الحفظ.';save()},
+del(x){if(ask!='s'+x){ask='s'+x;return}D.shops=D.shops.filter(s=>s.id!=x);D.revs=D.revs.filter(r=>r.shop!=x);edit=null;save()},
+delr(x){if(ask!='r'+x){ask='r'+x;return}D.revs=D.revs.filter(r=>r.id!=x);save()},
+qr(x){qid=+x;showQR();$('qr').scrollIntoView();return 1}};
+let qid=0;
+function showQR(){const b=$('qr'),s=D.shops.find(s=>s.id==qid);if(!b||!s)return;if(!s.key){s.key=Math.random().toString(36).slice(2);save()}const u=`rate-${s.id}-${code(s)}`;b.hidden=false;b.innerHTML='<div></div><a href="#'+u+'" style="color:#176b4d">جرّب المسح على نفس الموبايل</a>';if(window.QRCode)new QRCode(b.firstChild,{text:URL_+'#'+u,width:210,height:210})}
+setInterval(()=>{if($('qr')&&!$('qr').hidden)showQR()},6e4);
+function alertIn(m){let e=$('err');if(!e){e=document.createElement('p');e.id='err';e.className='c';e.setAttribute('role','alert');$('v').querySelector('.p').before(e)}e.textContent=m}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!A[b.dataset.a](b.dataset.x))draw()});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('l').innerHTML=list()}});
+document.addEventListener('change',e=>{const f=e.target;if(!/^r?f$/.test(f.id)||!f.files[0])return;const im=new Image();im.onload=()=>{const k=Math.min(1,600/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.6);f.id=='f'?photo=d:rimg=d};im.src=URL.createObjectURL(f.files[0])});
+addEventListener('hashchange',()=>{if(!location.hash.startsWith('#rate'))ver=0;rimg='';ask='';pick=KEYS.map(()=>0);draw();scrollTo(0,0)});
+draw();
+</script>
+</body>
+</html>
